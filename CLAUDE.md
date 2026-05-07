@@ -31,6 +31,33 @@ A command-line tool for developers that minimizes context switching. It lets the
 - **Fail gracefully:** Unknown commands or bad arguments show the help menu, not a stack trace. Wrap top-level errors and print a clean message.
 - **No global state:** Pass config and dependencies as arguments. The storage path is configurable so tests can use a temp file.
 
+## Definition of done
+
+A change is not "done" until all of the following hold:
+
+- `npm run build` passes with no TypeScript errors.
+- `npm test` passes — all existing tests still green, new tests added for new logic (see "Testing expectations" below).
+- For changes that add or modify a CLI command, the command has been run manually at least once on the golden path. State this explicitly in the summary; if it can't be tested (e.g. needs a Teams webhook URL), say so rather than claiming success.
+- No new runtime dependency added without explicit user approval (see Rules).
+- Behavior on unsupported / missing-tool platforms degrades with a warning, never a crash (see Cross-platform requirement).
+
+If any of these can't be satisfied, surface it to the user instead of marking the work complete.
+
+## Testing expectations
+
+The bar is intentionally uneven — match the test to where the bug would actually live.
+
+- **`src/core/*` — required.** Every exported function needs unit tests covering the golden path and at least one edge case. Pure logic is cheap to test and is where most real bugs hide.
+- **`src/storage.ts` — required.** Round-trip tests against a temp file (use the configurable storage path). Cover: missing file, malformed JSON, concurrent-safe overwrite.
+- **`src/commands/*` — smoke only.** One test per command that asserts it wires storage + core correctly and prints something sensible. Don't re-test core logic here.
+- **`src/integrations/*` — mock the boundary.** Tests assert the right command/payload is produced, not that the external system received it. Network calls and `child_process` calls are stubbed.
+- **`src/notify.ts`, platform shell-outs — not unit tested.** Manually verified per platform; covered by the CI matrix at the build/typecheck level only.
+
+Rules of thumb:
+- A bug found in `core/` means a missing test there — add it as part of the fix.
+- Don't write tests that just restate the implementation. If a test would only fail when the code is deleted, it's not pulling its weight.
+- Tests must not depend on the user's real `~/.focus-cli/` directory. Always use a temp path.
+
 ## Cross-platform requirement
 
 focus-cli must run on macOS, Linux, and Windows. The cost of this is mostly discipline, not code — follow these rules:
