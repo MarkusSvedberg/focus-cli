@@ -30,6 +30,10 @@ A command-line tool for developers that minimizes context switching. It lets the
 - **Pure logic is testable:** Helpers that manipulate data (filtering tasks, computing timer state) take inputs and return outputs. No I/O, no globals.
 - **Fail gracefully:** Unknown commands or bad arguments show the help menu, not a stack trace. Wrap top-level errors and print a clean message.
 - **No global state:** Pass config and dependencies as arguments. The storage path is configurable so tests can use a temp file.
+- **No daemon — timer state is derived, not running.** `focus pomodoro start` writes `startedAt` and `minutes` to storage and exits. `focus pomodoro status` reads them and computes remaining time as `(startedAt + minutes*60s) - now()`. There is no background process, no `setInterval`, no IPC. Every command is a one-shot read/compute/write/exit. This is the single most important architectural decision in the project.
+- **Time is injected, not called.** Pure logic in `core/` takes a `now: Date` parameter (or a `() => Date` clock) instead of calling `new Date()` or `Date.now()` internally. Only the outermost command layer reads the real clock and passes it down. This makes timer logic deterministically testable without monkey-patching globals.
+- **Layering: commands → core → storage. Never upward.** `core/` must not import from `commands/` or `storage.ts`. `storage.ts` must not import from `core/` or `commands/`. Imports flow one direction; violations break testability and the pure-logic guarantee.
+- **Schema versioning for `data.json`.** The root JSON object carries a `schemaVersion: number`. On read, if the stored version is older than the current code's version, `storage.ts` runs migrations in order before returning the data. Migrations are append-only and live in `src/storage/migrations/`. This is non-negotiable once published to npm — users upgrading must never lose tasks or sessions.
 
 ## Definition of done
 
@@ -105,7 +109,9 @@ focus-cli must run on macOS, Linux, and Windows. The cost of this is mostly disc
 │   │   ├── git.ts          # Scan configured repos for commits / PRs
 │   │   └── media.ts        # OS-level play/pause for music players
 │   ├── notify.ts           # Terminal bell + OS notification
-│   ├── storage.ts          # JSON file I/O
+│   ├── storage.ts          # JSON file I/O + schema migration entry point
+│   ├── storage/
+│   │   └── migrations/     # Versioned, append-only data.json migrations
 │   └── types.ts            # Task, Session, Config, LogEntry, CalendarEvent
 └── tests/
     ├── tasks.test.ts
