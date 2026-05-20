@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import type { Command } from 'commander';
 import pc from 'picocolors';
 import { readData, writeData, defaultStoragePath } from '../storage.js';
-import { startSession, stopSession, getTimerStates } from '../core/timer.js';
+import { startSession, stopSession, getTimerStates, formatRemaining } from '../core/timer.js';
+import type { Session } from '../types.js';
 
 function isDaemonAlive(pid: number): boolean {
   try {
@@ -15,10 +16,15 @@ function isDaemonAlive(pid: number): boolean {
   }
 }
 
-function formatRemaining(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+function launchDaemon(sessionId: string, storagePath: string, durationMs: number): number | undefined {
+  const daemonScript = join(dirname(fileURLToPath(import.meta.url)), '..', 'daemon.js');
+  const child = spawn(
+    process.execPath,
+    [daemonScript, sessionId, storagePath, String(durationMs)],
+    { detached: true, stdio: 'ignore' },
+  );
+  child.unref();
+  return child.pid;
 }
 
 export function registerPomodoroCommands(program: Command, storagePath?: string): void {
@@ -30,8 +36,8 @@ export function registerPomodoroCommands(program: Command, storagePath?: string)
     .description('Start a focus session')
     .option('-m, --minutes <n>', 'Duration in minutes', '25')
     .action((opts: { minutes: string }) => {
-      const minutes = parseInt(opts.minutes, 10);
-      if (isNaN(minutes) || minutes <= 0) {
+      const minutes = Number(opts.minutes);
+      if (!Number.isInteger(minutes) || minutes <= 0) {
         console.error('Invalid minutes value. Must be a positive integer.');
         process.exit(1);
       }
@@ -39,23 +45,14 @@ export function registerPomodoroCommands(program: Command, storagePath?: string)
       const path = getPath();
       const data = readData(path);
       const now = new Date();
+      const durationMs = minutes * 60 * 1000;
 
       const { sessions, newSession } = startSession(data.sessions, minutes, now);
-      writeData(path, { ...data, sessions });
-
-      const durationMs = minutes * 60 * 1000;
-      const daemonScript = join(dirname(fileURLToPath(import.meta.url)), '..', 'daemon.js');
-      const child = spawn(
-        process.execPath,
-        [daemonScript, newSession.id, path, String(durationMs)],
-        { detached: true, stdio: 'ignore' },
-      );
-      child.unref();
-
-      const sessionsWithPid = sessions.map((s) =>
-        s.id === newSession.id ? { ...s, daemonPid: child.pid } : s,
-      );
-      writeData(path, { ...data, sessions: sessionsWithPid });
+      const pid = launchDaemon(newSession.id, path, durationMs);
+      const finalSessions = pid !== undefined
+        ? sessions.map((s) => s.id === newSession.id ? { ...s, daemonPid: pid } : s)
+        : sessions;
+      writeData(path, { ...data, sessions: finalSessions });
 
       const endTime = new Date(now.getTime() + durationMs);
       const endStr = endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -79,7 +76,7 @@ export function registerPomodoroCommands(program: Command, storagePath?: string)
         return;
       }
 
-      let target;
+      let target: Session;
       if (opts.id) {
         const matches = active.filter((s) => s.id.startsWith(opts.id!));
         if (matches.length === 0) {
@@ -101,7 +98,7 @@ export function registerPomodoroCommands(program: Command, storagePath?: string)
         } catch { /* already gone */ }
       }
 
-      let sessions;
+      let sessions: Session[];
       try {
         sessions = stopSession(data.sessions, now, target.id);
       } catch (err) {
@@ -113,7 +110,7 @@ export function registerPomodoroCommands(program: Command, storagePath?: string)
     });
 
   pom
-    .command('status')
+    .command('list').alias('l')
     .description('Show active sessions (--all to include finished and cancelled)')
     .option('-a, --all', 'Show all sessions including finished and cancelled')
     .action((opts: { all?: boolean }) => {

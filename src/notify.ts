@@ -4,7 +4,11 @@ export function notify(title: string, body: string): void {
   switch (process.platform) {
     case 'darwin':
       try {
-        const script = `display notification "${body.replace(/"/g, '\\"')}" with title "${title.replace(/"/g, '\\"')}"`;
+        const script = [
+          `set theTitle to ${JSON.stringify(title)}`,
+          `set theBody to ${JSON.stringify(body)}`,
+          `display notification theBody with title theTitle`,
+        ].join('\n');
         execFileSync('osascript', ['-e', script]);
       } catch (err) {
         console.error('focus-cli: notification failed:', err instanceof Error ? err.message : err);
@@ -13,7 +17,7 @@ export function notify(title: string, body: string): void {
 
     case 'linux':
       try {
-        execFileSync('notify-send', [title, body]);
+        execFileSync('notify-send', ['--app-name=focus-cli', '--markup-enable=false', title, body]);
       } catch {
         // notify-send not available or failed — silent degradation
       }

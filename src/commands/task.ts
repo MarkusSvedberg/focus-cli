@@ -2,6 +2,7 @@ import type { Command } from 'commander';
 import pc from 'picocolors';
 import { readData, writeData, defaultStoragePath } from '../storage.js';
 import { addTask, listTasks, completeTask, removeTask, resolveTaskId } from '../core/tasks.js';
+import type { Task } from '../types.js';
 
 export function registerTaskCommands(program: Command, storagePath?: string): void {
   const getPath = (): string => storagePath ?? defaultStoragePath();
@@ -43,7 +44,7 @@ export function registerTaskCommands(program: Command, storagePath?: string): vo
       const path = getPath();
       const data = readData(path);
       let id: string;
-      let tasks;
+      let tasks: Task[];
       try {
         id = resolveTaskId(data.tasks, prefix);
         tasks = completeTask(data.tasks, id, new Date());
@@ -61,8 +62,8 @@ export function registerTaskCommands(program: Command, storagePath?: string): vo
     .action((prefix: string) => {
       const path = getPath();
       const data = readData(path);
-      let tasks;
-      let removed;
+      let tasks: Task[];
+      let removed: Task;
       try {
         const id = resolveTaskId(data.tasks, prefix);
         removed = data.tasks.find((t) => t.id === id)!;

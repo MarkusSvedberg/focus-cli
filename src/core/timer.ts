@@ -43,6 +43,12 @@ export function activeSessions(sessions: Session[]): Session[] {
   return sessions.filter((s) => !s.stoppedAt);
 }
 
+export function formatRemaining(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 export function stopSession(sessions: Session[], now: Date, id?: string): Session[] {
   if (id) {
     const session = sessions.find((s) => s.id === id);

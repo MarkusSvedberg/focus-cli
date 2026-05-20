@@ -48,7 +48,7 @@ describe('storage', () => {
   it('throws a readable error on malformed JSON', () => {
     const path = mkPath();
     writeFileSync(path, 'not valid json {{ }}', 'utf-8');
-    expect(() => readData(path)).toThrowError(/invalid JSON/i);
+    expect(() => readData(path)).toThrowError(/invalid json/i);
   });
 
   it('preserves all fields through round-trip', () => {

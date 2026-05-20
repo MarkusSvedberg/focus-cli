@@ -68,12 +68,12 @@ describe('pomodoro commands (smoke)', () => {
     expect(data.sessions[0].stoppedAt).toBeDefined();
   });
 
-  it('status shows no active sessions on empty storage', () => {
-    runCommand('pomodoro', 'status');
+  it('list shows no active sessions on empty storage', () => {
+    runCommand('pomodoro', 'list');
     expect(output.some((l) => l.includes('No active sessions'))).toBe(true);
   });
 
-  it('status shows remaining time for a running session', () => {
+  it('list shows remaining time for a running session', () => {
     const session = {
       id: 'sess1234',
       kind: 'focus' as const,
@@ -81,7 +81,7 @@ describe('pomodoro commands (smoke)', () => {
       minutes: 25,
     };
     writeData(storagePath, { ...empty, sessions: [session] });
-    runCommand('pomodoro', 'status');
+    runCommand('pomodoro', 'list');
     expect(output.some((l) => l.includes('remaining'))).toBe(true);
   });
 });

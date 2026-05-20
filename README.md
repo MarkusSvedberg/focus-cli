@@ -31,12 +31,28 @@ focus task remove <id>             # Remove a task
 ```sh
 focus pomodoro start               # Start a 25-minute session
 focus pomodoro start --minutes 50  # Start a custom-length session
-focus pomodoro status              # Show all running timers and time remaining
+focus pomodoro list                # Show all running timers and time remaining
 focus pomodoro stop                # Stop the most recent session
 focus pomodoro stop --id <id>      # Stop a specific session
 ```
 
 Multiple timers can run concurrently. When a session ends, a desktop notification fires automatically (macOS Notification Center or Linux `notify-send`).
+
+## Shorthands
+
+Most commands have single-letter aliases for faster typing:
+
+```sh
+focus t add "Write tests"   # focus task add
+focus t l                   # focus task list
+focus t d <id>              # focus task done
+focus t r <id>              # focus task remove
+
+focus p start               # focus pomodoro start
+focus p l                   # focus pomodoro list
+focus p stop                # focus pomodoro stop
+focus p c                   # focus pomodoro clear
+```
 
 ## Storage
 

@@ -5,6 +5,7 @@ import {
   getTimerStates,
   activeSessions,
   stopSession,
+  formatRemaining,
 } from './timer.js';
 import type { Session } from '../types.js';
 
@@ -122,6 +123,20 @@ describe('activeSessions', () => {
   it('includes finished sessions (no stoppedAt, just past end time)', () => {
     const session = makeSession({ minutes: 1 });
     expect(activeSessions([session])).toHaveLength(1);
+  });
+});
+
+describe('formatRemaining', () => {
+  it('formats whole minutes correctly', () => {
+    expect(formatRemaining(15 * 60)).toBe('15:00');
+  });
+
+  it('zero-pads seconds below 10', () => {
+    expect(formatRemaining(5 * 60 + 7)).toBe('5:07');
+  });
+
+  it('formats zero as 0:00', () => {
+    expect(formatRemaining(0)).toBe('0:00');
   });
 });
 
