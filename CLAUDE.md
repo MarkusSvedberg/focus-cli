@@ -45,6 +45,8 @@ A change is not "done" until all of the following hold:
 - No new runtime dependency added without explicit user approval (see Rules).
 - Behavior on unsupported / missing-tool platforms degrades with a warning, never a crash (see Cross-platform requirement).
 
+**Agent instruction:** Always run `npm run build` and `npm test` yourself before reporting a task complete. Do not ask the user to run them. If either fails, fix it first.
+
 If any of these can't be satisfied, surface it to the user instead of marking the work complete.
 
 ## Testing expectations
